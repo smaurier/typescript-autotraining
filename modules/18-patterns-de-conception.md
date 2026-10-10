@@ -187,6 +187,36 @@ if (r.ok) {
 
 **Quand utiliser quoi :** `Result` pour les erreurs **attendues et métier** (validation, règle refusée) que l'appelant doit gérer. Les exceptions restent légitimes pour les **bugs / cas irrécupérables** (invariant cassé, `out of memory`). Ne pas tout emballer dans `Result` — c'est le piège de sur-ingénierie.
 
+#### Effect.ts — la version outillée de ce même pattern (aperçu, pas une dépendance du cours)
+
+Le `Result` ci-dessus est fait main : correct, mais chaque composition manuelle (`if (r.ok) { ... }` en cascade sur plusieurs appels) redevient vite verbeuse. **Effect** est une librairie qui généralise exactement cette idée — une erreur **typée dans la signature**, jamais une exception invisible — avec des combinateurs pour composer sans cascades de `if`.
+
+```ts
+import { Effect } from "effect";
+
+// Même règle métier que inviteMember ci-dessus, en Effect
+const inviteMember = (
+  email: string
+): Effect.Effect<Email, InviteError> =>
+  email.includes('@')
+    ? Effect.succeed(email as Email)
+    : Effect.fail({ kind: 'invalid-email', raw: email });
+
+// Composition SANS vérifier `ok` à chaque étape — Effect court-circuite sur la première erreur
+const program = Effect.gen(function* () {
+  const email = yield* inviteMember('lou@tribuzen.app');
+  const quota = yield* checkQuota(email);   // même principe : Effect<Quota, QuotaError>
+  return { email, quota };
+});
+
+// Rien ne s'exécute avant ce run — Effect décrit le programme, ne le lance pas
+const result = await Effect.runPromise(program);
+```
+
+Différence clé avec le `Result` fait main : `Effect.gen` enchaîne plusieurs appels qui peuvent chacun échouer **sans** écrire un `if (r.ok)` après chacun — le court-circuit sur erreur est automatique, comme un `async/await` mais pour les erreurs typées en plus des valeurs. Effect ajoute aussi au-delà de ce module : gestion de ressources (fermeture garantie même en cas d'erreur, équivalent `try/finally` généralisé), concurrence structurée, et l'injection de dépendances typée (`Layer`) qui recoupe la section 2.8 ci-dessous.
+
+**Pourquoi un aperçu seulement, pas un module complet** : Effect a une courbe d'apprentissage réelle (son propre vocabulaire : `Effect`, `Layer`, `Context`, `Schema`) et n'est pas le choix par défaut de ce curriculum — le `Result` fait main suffit pour TribuZen tant que la composition reste simple. À connaître pour reconnaître le pattern si tu le croises en mission (il gagne du terrain dans l'écosystème TS backend), pas à adopter par défaut ici.
+
 ### 2.5 Discriminated union pour state machines
 
 Une union discriminée modélise un état **où seules certaines données existent dans certains états**. Impossible de représenter un état invalide.

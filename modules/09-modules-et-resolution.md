@@ -134,7 +134,7 @@ import { b, type c, type d } from 'bcd'; // → import { b } from "bcd";
 import { type xyz } from 'xyz';        // → import {} from "xyz";  (side-effect conservé)
 ```
 
-Conséquence pratique : avec `verbatimModuleSyntax`, tu **dois** écrire `import type` pour les imports purement type, sinon ils restent dans le bundle. Cette option remplace les anciennes `importsNotUsedAsValues` et `preserveValueImports` (dépréciées). Elle impose aussi l'interop stricte : pas de réécriture auto ESM→`require`.
+Conséquence pratique : avec `verbatimModuleSyntax`, tu **dois** écrire `import type` pour les imports purement type, sinon ils restent dans le bundle. Cette option remplace les anciennes `importsNotUsedAsValues` et `preserveValueImports`, supprimées depuis : TypeScript 7 ne les reconnaît plus (vérifié le 27/11/2026 sur TypeScript 7.0.2). Elle impose aussi l'interop stricte : pas de réécriture auto ESM→`require`.
 
 ### 2.6 Résolution de modules : `bundler` vs `node16` / `nodenext`
 
@@ -142,7 +142,7 @@ La **résolution** est la manière dont TS trouve le fichier réel derrière un 
 
 | Stratégie | Extension requise sur les imports relatifs | `exports`/`imports` de package.json | Cas d'usage |
 |---|---|---|---|
-| `node10` (ex-`node`) | Non | Non | Legacy CommonJS, Node < 10 — à éviter |
+| `node10` (ex-`node`) | Non | Non | **Retiré en TypeScript 7** (erreur de config) (vérifié le 27/11/2026 sur TypeScript 7.0.2) |
 | `node16` / `nodenext` | **Oui** (`.js`) | Oui | Node.js avec ESM natif, **libs publiées sur npm** |
 | `bundler` | **Non** | Oui | Apps front-end (Vite, esbuild, webpack) |
 
@@ -162,16 +162,15 @@ C'est déroutant mais logique : TS ne réécrit pas tes chemins, et à l'exécut
 
 ### 2.8 Alias de chemins (`paths`)
 
-Les alias remplacent les `../../` par des chemins stables. Ils se déclarent dans `tsconfig.json` via `baseUrl` + `paths`.
+Les alias remplacent les `../../` par des chemins stables. Ils se déclarent dans `tsconfig.json` via `paths`, avec des chemins relatifs au `tsconfig.json` lui-même. `baseUrl`, qui servait d'ancre, est **retiré en TypeScript 7** (vérifié le 27/11/2026 sur TypeScript 7.0.2) : on ne l'écrit plus.
 
 ```jsonc
 // tsconfig.json
 {
   "compilerOptions": {
-    "baseUrl": ".",
     "paths": {
-      "@/*": ["src/*"],
-      "@/types": ["src/types/index.ts"]
+      "@/*": ["./src/*"],
+      "@/types": ["./src/types/index.ts"]
     }
   }
 }
@@ -291,9 +290,8 @@ Config type d'une app TribuZen buildée par Vite, avec l'alias répliqué des de
     "strict": true,
     "isolatedModules": true,
     "resolveJsonModule": true,
-    "baseUrl": ".",
     "paths": {
-      "@/*": ["src/*"]
+      "@/*": ["./src/*"]
     }
   },
   "include": ["src/**/*.ts", "src/**/*.tsx", "types/**/*.d.ts"]
@@ -442,7 +440,7 @@ tribuzen/
 ```
 Quelle différence entre un export nommé et un export default ?|Un module peut avoir plusieurs exports nommés (importés par leur nom exact, entre accolades) mais un seul export default (importé sans accolades, nom libre à l'import). Les exports nommés se tree-shakent et se renomment plus proprement.
 Que garantit import type { X } from './m' par rapport à import { X } ?|Que l'import est purement type et sera entièrement élidé (effacé) du JavaScript émis — aucun code runtime, aucun risque de déclencher un side-effect du module. import { X } peut, lui, être préservé.
-Que fait verbatimModuleSyntax: true en TypeScript 5 ?|Il supprime l'élision automatique : tout import/export SANS modificateur type est préservé littéralement dans le JS, tout import/export AVEC type est entièrement supprimé. Il remplace importsNotUsedAsValues et preserveValueImports.
+Que fait verbatimModuleSyntax: true en TypeScript 5 ?|Il supprime l'élision automatique : tout import/export SANS modificateur type est préservé littéralement dans le JS, tout import/export AVEC type est entièrement supprimé. Il remplace importsNotUsedAsValues et preserveValueImports, deux options supprimées depuis (TypeScript 7 ne les reconnaît plus).
 Quand choisir moduleResolution bundler vs node16/nodenext ?|bundler pour une app front-end buildée (Vite/esbuild/webpack) : imports extensionless + support des exports. node16/nodenext pour du code exécuté par Node ou une lib publiée sur npm : extensions .js obligatoires sur les imports relatifs.
 Pourquoi écrit-on import './utils.js' alors que le fichier source est utils.ts ?|En résolution node16/nodenext (ESM natif), Node ne devine pas l'extension et charge le .js compilé. TypeScript ne réécrit pas le chemin, donc on référence l'extension du fichier ÉMIS (.js), pas celle du source (.ts).
 L'option paths du tsconfig suffit-elle pour que @/... fonctionne au runtime ?|Non. paths ne configure que le type-checker de TypeScript. Il faut répliquer l'alias côté bundler (ex. resolve.alias de Vite) ou côté runtime Node (tsconfig-paths), sinon le module n'est pas résolu à l'exécution.

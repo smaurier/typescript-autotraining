@@ -163,6 +163,7 @@ Plutôt que de compiler fichier par fichier, on configure un **projet**. `npx ts
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "strict": true,
+    "types": ["node"],
     "outDir": "./dist",
     "rootDir": "./src",
     "esModuleInterop": true,
@@ -218,6 +219,8 @@ function estUtilisateur(v: unknown): v is Utilisateur {
 }
 ```
 
+> **TypeScript 7** (vérifié le 27/11/2026 sur TypeScript 7.0.2) : `strict` est actif par défaut, et les types de `@types/node` ne sont plus chargés tout seuls. On garde `"strict": true` écrit en clair (la config dit ce qu'elle exige), et on déclare `"types": ["node"]` dès que le code utilise `process`, `Buffer` ou les modules Node.
+
 ### 2.7 Le mode strict
 
 `"strict": true` est un raccourci qui active en bloc une famille de vérifications :
@@ -261,9 +264,9 @@ Règle d'or : **toujours** `"strict": true` sur un nouveau projet. C'est la cein
 
 ### 2.8 Où TypeScript s'intègre
 
-TypeScript ne s'exécute jamais tel quel : il est **toujours** transformé en JS avant de tourner. Selon le contexte, l'outil qui fait cette transformation change :
+Les types ne s'exécutent jamais : avant de tourner, le code est **toujours** transformé en JS ou débarrassé de ses types. Selon le contexte, l'outil qui le fait change :
 
-- **Node.js (backend, scripts)** — `tsc` pour builder vers `dist/`, ou `tsx` pour exécuter directement en dev. Node 22.6+ sait aussi *strip* les types nativement (`--experimental-strip-types`), mais sans vérification.
+- **Node.js (backend, scripts)** : `tsc` pour builder vers `dist/`, ou `tsx` pour exécuter en dev. Node 24 exécute aussi un `.ts` **directement, sans option**, en effaçant les types (*type stripping*, vérifié le 27/11/2026 sur Node 24.21) : aucune vérification de type, et seulement la syntaxe effaçable (un `enum` le fait planter, voir module 08).
 - **Vite / front (React, Vue)** — Vite transpile le TS via esbuild à la volée (rapide, **sans** vérification de types) ; la vérification passe par `tsc --noEmit` (ou `vue-tsc`) en parallèle et en CI.
 - **Build / CI** — `tsc --noEmit` sert de **gate** : la pipeline échoue si un type est cassé, avant même les tests.
 
@@ -427,11 +430,13 @@ Un `tsconfig` sans strict laisse passer les `any` implicites et ignore `null` / 
 
 **Correct :** activer `strict` dès la création du projet. L'activer plus tard sur un gros projet fait exploser le nombre d'erreurs d'un coup.
 
-### PIÈGE #5 — Oublier que `.ts` ne s'exécute nulle part directement
+Depuis TypeScript 7, `strict` est actif par défaut (vérifié le 27/11/2026 sur TypeScript 7.0.2) : le piège devient de l'**éteindre** (`"strict": false` hérité d'un vieux boilerplate ou d'un `extends`). La règle ne change pas : il reste écrit `true` dans la config.
 
-Ni le navigateur ni (par défaut) Node ne lancent un `.ts` brut. Il faut toujours une étape de transformation (`tsc`, `tsx`, Vite, esbuild).
+### PIÈGE #5 : croire que « ça tourne » veut dire « c'est typé »
 
-**Correct :** en dev on passe par `tsx` / Vite ; en prod on **build** en `.js` (`tsc`) et on lance le `.js` avec Node, ou on sert le bundle.
+Le navigateur ne lance jamais un `.ts` brut. Node 24, lui, le lance directement en effaçant les types (vérifié le 27/11/2026 sur Node 24.21), et `tsx` aussi : dans les deux cas, **aucune vérification de type**, et Node refuse la syntaxe non effaçable (`enum`, paramètres de propriété de classe).
+
+**Correct :** `tsc --noEmit` vérifie, Node, `tsx` ou Vite exécutent. En prod on **build** en `.js` (`tsc`) et on lance le `.js`, ou on sert le bundle.
 
 ---
 
@@ -492,7 +497,7 @@ tribuzen/
 5. Un `tsconfig.json` de base : `target ES2022`, `module NodeNext`, `outDir` / `rootDir`, et surtout `"strict": true`.
 6. **Type erasure** : les types disparaissent totalement du JS généré — impossible de les tester au runtime.
 7. `"strict": true` active en bloc `noImplicitAny`, `strictNullChecks`, etc. : à activer dès le départ, toujours.
-8. TypeScript ne s'exécute jamais seul : Node (`tsc` / `tsx`), Vite/esbuild côté front transpilent, et `tsc --noEmit` sert de garde-fou en CI.
+8. Les types ne s'exécutent jamais : Node 24 les efface et lance le `.ts`, `tsx` et Vite/esbuild transpilent, mais seul `tsc --noEmit` vérifie, en local et en CI.
 
 ---
 
@@ -504,7 +509,7 @@ Quelle est la différence entre tsc et tsx ?|tsc = compilateur officiel : vérif
 Qu'est-ce que le type erasure en TypeScript ?|Les types n'existent qu'à la compilation ; le .js généré ne contient plus aucune annotation ni interface. Conséquence : on ne peut pas tester un type au runtime (pas d'instanceof sur une interface).
 Que fait la commande tsc --noEmit ?|Elle vérifie les types de tout le projet sans générer de fichiers .js. C'est le garde-fou utilisé en local (script typecheck) et en CI pour bloquer un build si un type est cassé.
 Que fait "strict": true dans tsconfig.json et pourquoi l'activer ?|Il active en bloc noImplicitAny, strictNullChecks, strictFunctionTypes, etc. À activer dès la création du projet : sans lui, les any implicites et les null passent, on perd l'essentiel de la valeur de TS.
-Pourquoi un fichier .ts ne s'exécute-t-il pas directement dans Node ou le navigateur ?|Parce que ni l'un ni l'autre ne comprennent nativement les annotations de type. Il faut d'abord transformer le TS en JS via tsc (build), tsx (dev), Vite ou esbuild.
+Node 24 lance un fichier .ts directement : est-ce que ça vérifie les types ?|Non. Node efface les types (type stripping) et exécute le reste, sans aucune vérification, et refuse la syntaxe non effaçable (enum, paramètres de propriété). Le navigateur, lui, ne lance jamais de .ts. Seul tsc --noEmit vérifie.
 Quelles options mettre dans un tsconfig.json de base pour Node ?|target ES2022, module NodeNext, moduleResolution NodeNext, strict true, outDir/rootDir séparés, esModuleInterop et skipLibCheck. include src, exclude node_modules/dist.
 Comment TypeScript s'intègre-t-il côté front avec Vite ?|Vite transpile le TS via esbuild à la volée, rapidement mais SANS vérifier les types. La vérification passe par tsc --noEmit (ou vue-tsc) lancé en parallèle et en CI.
 ```

@@ -15,7 +15,7 @@ last-reviewed: 2026-07
 > **Outcomes — tu sauras FAIRE :** écrire un `tsconfig.json` de production strict et justifié option par option, activer les sous-flags stricts avancés (`noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax`) et corriger les erreurs qu'ils révèlent, découper un monorepo en project references avec `composite` + `tsc --build`.
 > **Difficulté :** :star::star::star:
 
-> **Note d'actualité (à vérifier) :** Context7 était indisponible au moment de la rédaction (quota mensuel dépassé). Le contenu s'appuie sur la source v0 du cours et la connaissance TypeScript 5.x. **À revalider** contre la doc officielle `tsconfig` avant diffusion, surtout : la liste exacte des flags activés par `strict`, et le remplacement de `importsNotUsedAsValues` / `preserveValueImports` par `verbatimModuleSyntax` (TS 5.0+).
+> **Revu le 27/11/2026 contre TypeScript 7.0.2** (le compilateur installé dans `labs/`). Options **retirées** (erreur de config) : `baseUrl`, `target: "ES5"`, `moduleResolution: "node10"` (ex-`node`), `downlevelIteration`, `outFile`, `esModuleInterop: false`. Options **inconnues** : `importsNotUsedAsValues`, `preserveValueImports` (remplacées par `verbatimModuleSyntax`). `module: "AMD"` est refusé avec la résolution par défaut. `strict` est **actif par défaut**, et `@types/node` n'est plus chargé tout seul : on le déclare dans `"types": ["node"]`. Le boilerplate du cas concret ci-dessous ne compile donc même plus : c'est voulu.
 
 ## 1. Cas concret d'abord
 
@@ -77,7 +77,7 @@ Une fois le style de modules choisi, il faut dire à TypeScript **comment retrou
 ```jsonc
 {
   "compilerOptions": {
-    // "Node10"    -> ancien algo Node (main / index.js), déprécié pour du neuf
+    // "Node10"    -> ancien algo Node (main / index.js), RETIRÉ en TypeScript 7
     // "NodeNext"  -> lit package.json "exports" + conditions import/require/types
     // "Bundler"   -> comme NodeNext mais SANS extension obligatoire dans l'import
     "moduleResolution": "Bundler"
@@ -192,16 +192,16 @@ Ne type-check pas les `.d.ts` (dont ceux de `node_modules`). Gain de temps énor
 
 À désactiver seulement quand tu développes une **librairie de types** et veux valider tes propres `.d.ts`.
 
-### 2.8 `paths` et `baseUrl`
+### 2.8 `paths` (et la fin de `baseUrl`)
 
-Alias d'import pour éviter les `../../../`.
+Alias d'import pour éviter les `../../../`. Les chemins de `paths` sont relatifs au `tsconfig.json` ; `baseUrl` est retiré en TypeScript 7 (vérifié le 27/11/2026).
 
 ```jsonc
 {
   "compilerOptions": {
-    "baseUrl": ".",                 // ancre des chemins relatifs de paths
+    // pas de baseUrl : retiré en TypeScript 7, paths est relatif au tsconfig
     "paths": {
-      "@/*": ["src/*"],             // @/components/Card -> src/components/Card
+      "@/*": ["./src/*"],           // @/components/Card -> src/components/Card
       "@shared/*": ["../shared/src/*"]
     }
   }
@@ -361,9 +361,8 @@ On part du fichier cassé de la section 1 et on le reconstruit, justifié.
     "resolveJsonModule": true,
     "jsx": "react-jsx",
 
-    // 6. Alias — à répliquer dans vite.config.ts !
-    "baseUrl": ".",
-    "paths": { "@/*": ["src/*"] }
+    // 6. Alias : à répliquer dans vite.config.ts ! (pas de baseUrl, retiré en TS 7)
+    "paths": { "@/*": ["./src/*"] }
   },
   "include": ["src"],
   "exclude": ["node_modules", "dist"]
@@ -538,7 +537,7 @@ C'est exactement l'objet du lab associé : écrire ce socle de prod, puis active
 ## 7. Seeds Anki
 
 ```
-Quelle est la différence entre target, module et moduleResolution ?|target = version JS émise. module = format des import/export émis (ESM vs CommonJS). moduleResolution = algorithme pour retrouver les fichiers importés (Node10, NodeNext, Bundler). Trois axes indépendants.
+Quelle est la différence entre target, module et moduleResolution ?|target = version JS émise. module = format des import/export émis (ESM vs CommonJS). moduleResolution = algorithme pour retrouver les fichiers importés (NodeNext, Bundler ; Node10 est retiré en TypeScript 7). Trois axes indépendants.
 strict: true active-t-il noUncheckedIndexedAccess ?|Non. strict est un méta-flag de 8 vérifications (dont strictNullChecks, noImplicitAny) mais noUncheckedIndexedAccess, exactOptionalPropertyTypes et noImplicitReturns doivent être ajoutés séparément. Base la plus stricte : @tsconfig/strictest.
 Que change noUncheckedIndexedAccess ?|Il ajoute | undefined à tout accès indexé : array[i] devient T | undefined, record[key] devient V | undefined. Force à gérer les accès hors bornes (optional chaining ou fallback ??).
 Que fait exactOptionalPropertyTypes ?|Il distingue une propriété absente d'une propriété présente valant undefined. Avec le flag, { theme?: "dark" } n'accepte plus { theme: undefined } sauf si le type inclut explicitement undefined.

@@ -9,10 +9,31 @@
 > **Feedback :** `npm run lab:19` depuis `00-typescript/labs` — RED tant que `src/` ne
 > satisfait pas l'oracle (17 tests). `npm run solution:19` prouve l'oracle.
 
+## Test d'entrée du cours (27/11/2026)
+
+Dans le parcours, ce lab se fait **en premier** : page blanche, sans rien relire, 2h maximum.
+Ce qui passe est acquis. Chaque test qui reste rouge renvoie à ce qu'il faut faire :
+
+| Test qui reste rouge | À faire |
+|---|---|
+| `MemberSchema`, validation zod | pas de lab dédié : module 18, sections 2.2 et 2.3, puis refaire ce lab |
+| `MemberId` brandé | pas de lab dédié : module 18, section 2.1 et PIÈGE #2 |
+| `Result`, `ok` / `err` | lab-04 (union discriminée), puis module 18, section 2.4 |
+| `Invitation` et `assertNever` | lab-04-narrowing |
+| `CreateMemberDto`, `MemberSummary`, `MemberPatch` | lab-10-utility-types |
+| `ApiClient.get` refuse une ressource inconnue | lab-06-generics-base, puis lab-07-generics-avances |
+| `ApiClient.get` : panne, HTTP, validation, succès | lab-01 (`unknown` et garde), puis module 18, section 2.4 |
+
+**Ce que ce test ne couvre pas :** les labs 02 (fonctions) et 03 (objets et interfaces) se
+passent en rapide à part ; le lab-05 (classes) est obligatoire avant NestJS ; les labs 08, 09
+et 11 sont en réserve.
+
 ## Lire avant (une lecture bornée)
 
-Relis les modules 09 (barrel/imports), 10 (utility types), 04 (narrowing/`assertNever`) —
-pas de module dédié : ce lab assemble le parcours entier, sans rien introduire de neuf.
+Quand tu le fais comme dernier lab du cours, et pas comme test d'entrée : relis les modules 09
+(barrel/imports), 10 (utility types), 04 (narrowing/`assertNever`) et 18 (sections 2.1 à 2.4).
+Ce lab assemble le parcours et ajoute **trois notions qu'aucun autre lab ne travaille** :
+zod, les ids brandés et `Result`.
 
 ## Énoncé
 
